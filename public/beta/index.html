@@ -121,6 +121,7 @@
     .pl-row { display:flex; align-items:center; gap:.6rem; padding:.55rem .75rem; border-bottom:1px solid #eef1f6; }
     .pl-row:last-child { border-bottom:none; }
     .pl-row .pl-date { width:3.4rem; flex-shrink:0; font-weight:700; color:var(--blue); font-size:.9rem; }
+    .pl-row .pl-heure { font-weight:600; font-size:.8rem; color:var(--cyan); }
     .pl-row .pl-main { flex:1; min-width:0; }
     .pl-row .pl-main .nom { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .pl-row .pl-acts { display:flex; gap:.3rem; flex-shrink:0; }
@@ -502,7 +503,10 @@
           <label class="form-label" for="sl-cp">Copropriété *</label>
           <select id="sl-cp" class="form-select" onchange="onSlotCoproChange()"></select>
         </div>
-        <div class="mb-3"><label class="form-label" for="sl-prevue">Date prévue</label><input type="date" id="sl-prevue" class="form-control"></div>
+        <div class="row g-2 mb-3">
+          <div class="col-7"><label class="form-label" for="sl-prevue">Date prévue</label><input type="date" id="sl-prevue" class="form-control"></div>
+          <div class="col-5"><label class="form-label" for="sl-heure-prevue">Heure</label><input type="time" id="sl-heure-prevue" class="form-control"></div>
+        </div>
 
         <label class="form-label" for="sl-real">Réalisation</label>
         <select id="sl-real" class="form-select mb-3" onchange="renderSlotRealFields()">
@@ -518,7 +522,10 @@
           <select id="sl-visite" class="form-select"></select>
           <div class="form-text">La date de réalisation est celle de la visite.</div>
         </div>
-        <div id="sl-date-wrap" class="mb-3"><label class="form-label" for="sl-date">Date de réalisation</label><input type="date" id="sl-date" class="form-control"></div>
+        <div id="sl-date-wrap" class="row g-2 mb-3">
+          <div class="col-7"><label class="form-label" for="sl-date">Date de réalisation</label><input type="date" id="sl-date" class="form-control"></div>
+          <div class="col-5"><label class="form-label" for="sl-heure-real">Heure</label><input type="time" id="sl-heure-real" class="form-control"></div>
+        </div>
         <div class="mb-3">
           <label class="form-label" for="sl-motif" id="sl-motif-label">Commentaire</label>
           <textarea id="sl-motif" class="form-control" rows="2"></textarea>
@@ -1081,7 +1088,7 @@ function openNewVisiteModal(prefill = {}) {
     : '<option value="">— Aucune copropriété —</option>';
   if (prefill.cpId) sel.value = prefill.cpId;
   document.getElementById('nv-date').value = toInputDate(new Date().toISOString());
-  document.getElementById('nv-heure').value = '';
+  document.getElementById('nv-heure').value = prefill.heure || '';
   document.getElementById('nv-redacteur').value = prefill.redacteur || '';
   document.getElementById('nv-presentes').value = '';
   bootstrap.Modal.getOrCreateInstance(document.getElementById('newVisiteModal')).show();
@@ -1177,6 +1184,16 @@ function slotDoneDate(s) {
 
 function plBadge(st) { return `<span class="pl-badge pl-${st}">${PL_STATUS[st]}</span>`; }
 function shortDate(d) { return d ? d.slice(8, 10) + '/' + d.slice(5, 7) : ''; }
+// '09:30' → '9h30', '14:00' → '14h'
+function fmtTime(t) {
+  const m = /^(\d{1,2}):(\d{2})/.exec(t || '');
+  return m ? `${Number(m[1])}h${m[2] === '00' ? '' : m[2]}` : '';
+}
+// Heure affichée : celle de la visite rattachée, de la réunion, sinon l'heure prévue
+function slotTime(s) {
+  if (DONE.has(s._st)) { const v = visiteOf(s); return fmtTime(v ? v.HeureDebut : s.HeureRealisation); }
+  return fmtTime(s.HeurePrevue);
+}
 
 async function loadPlanning() {
   showLoading();
@@ -1268,7 +1285,8 @@ function slotLabel(s) {
 
 function slotDetail(s) {
   const done = slotDoneDate(s);
-  const d = shortDate(done);
+  const h = slotTime(s);
+  const d = shortDate(done) + (done && h ? ' à ' + h : '');
   const p = toInputDate(s.DatePrevue);
   const prev = p && done && p.slice(0, 7) !== done.slice(0, 7) ? ` <span class="text-muted">(prévue le ${shortDate(p)})</span>` : '';
   if (s._st === 'realisee') {
@@ -1283,11 +1301,12 @@ function slotDetail(s) {
 function slotRow(s) {
   const c = coproOf(s);
   const date = shortDate(DONE.has(s._st) ? (slotDoneDate(s) || toInputDate(s.DatePrevue)) : toInputDate(s.DatePrevue)) || '—';
+  const heure = date !== '—' ? slotTime(s) : '';
   const canStart = ['a_dater','prevue','retard'].includes(s._st);
   const detail = slotDetail(s);
   return `
     <div class="pl-row">
-      <div class="pl-date">${date}</div>
+      <div class="pl-date">${date}${heure ? `<div class="pl-heure">${heure}</div>` : ''}</div>
       <div class="pl-main">
         <div class="nom">${esc(c?.Title || s.CoproprieteNom || '—')}</div>
         <div class="small d-flex flex-wrap gap-2 align-items-center">${plBadge(s._st)} ${slotLabel(s)} ${c?.Gestionnaire ? `<span class="text-muted">${esc(c.Gestionnaire)}</span>` : ''}</div>
@@ -1334,7 +1353,8 @@ function renderByCopro(copros, slots, stOk) {
       const done = mine.filter(s => !s.HorsForfait && DONE.has(s._st)).length;
       const missing = Math.max(0, eng - mine.filter(s => !s.HorsForfait).length);
       const chips = mine.map(s => {
-        const d = shortDate(DONE.has(s._st) ? (slotDoneDate(s) || toInputDate(s.DatePrevue)) : toInputDate(s.DatePrevue));
+        let d = shortDate(DONE.has(s._st) ? (slotDoneDate(s) || toInputDate(s.DatePrevue)) : toInputDate(s.DatePrevue));
+        if (d && slotTime(s)) d += ' ' + slotTime(s);
         return `<button class="pl-chip pl-badge pl-${s.HorsForfait && !DONE.has(s._st) && s._st !== 'annulee' ? 'hf' : s._st}" onclick="openSlotModal('${s.id}')" title="${PL_STATUS[s._st]}${s.HorsForfait ? ' · hors forfait' : ''}">${s.HorsForfait ? '+ ' : ''}${d || 'à dater'}</button>`;
       }).join(' ');
       return `
@@ -1413,7 +1433,7 @@ async function prepareYear() {
 function startSlotVisite(slotId) {
   const s = allPlanning.find(x => x.id === slotId);
   if (!s) return;
-  openNewVisiteModal({ cpId: String(s.CoproprieteId), redacteur: coproOf(s)?.Gestionnaire || '', slotId });
+  openNewVisiteModal({ cpId: String(s.CoproprieteId), redacteur: coproOf(s)?.Gestionnaire || '', heure: s.HeurePrevue || '', slotId });
 }
 
 // Rattache une visite créée au planning : à la ligne choisie si la visite a été
@@ -1456,6 +1476,8 @@ function openSlotModal(id, cpId) {
   document.getElementById('sl-prevue').value = s ? toInputDate(s.DatePrevue) : '';
   document.getElementById('sl-real').value = s ? (s.Realisation || '') : '';
   document.getElementById('sl-date').value = s ? toInputDate(s.DateRealisation) : '';
+  document.getElementById('sl-heure-prevue').value = s?.HeurePrevue || '';
+  document.getElementById('sl-heure-real').value = s?.HeureRealisation || '';
   document.getElementById('sl-motif').value = s?.Motif || '';
   // Une visite ajoutée à la main est par défaut hors forfait si l'engagement est déjà couvert
   document.getElementById('sl-hf').checked = s ? !!s.HorsForfait : true;
@@ -1511,6 +1533,8 @@ async function saveSlot() {
     Realisation: r,
     VisiteId: v ? String(v.id) : '',
     DateRealisation: v ? toInputDate(v.DateVisite) : ((r === 'reunion' || r === 'autre') ? val('sl-date') : null),
+    HeurePrevue: val('sl-heure-prevue'),
+    HeureRealisation: (r === 'reunion' || r === 'autre') ? val('sl-heure-real') : '',
     Motif: motif,
     HorsForfait: document.getElementById('sl-hf').checked
   };
