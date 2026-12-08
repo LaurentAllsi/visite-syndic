@@ -122,7 +122,9 @@ SharePoint (créé le 2026-12-08 via Graph, droit Sites.Manage.All) :
 - Nouvelle liste `VS_Planning` : `CoproprieteId`, `CoproprieteNom`, `Annee`,
   `Numero` (n° dans l'engagement, 0 = hors forfait), `DatePrevue`,
   `Realisation` ('' | visite | reunion | autre | annulee), `DateRealisation`,
-  `VisiteId`, `Motif`, `HorsForfait`.
+  `VisiteId`, `Motif`, `HorsForfait`, `HeurePrevue` et `HeureRealisation`
+  (texte « HH:MM »). L'heure affichée pour une visite réalisée est
+  `HeureDebut` du compte rendu.
 
 Statut calculé (`slotStatus`) : réalisée (visite rattachée), réunion agence,
 réalisée sans CR, annulée, à dater, prévue, en retard. Un motif est
