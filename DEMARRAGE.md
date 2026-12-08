@@ -109,3 +109,34 @@ une future évolution avant de la recopier dans `public/index.html`. Elle
 travaille sur les données réelles et ne demande aucun réglage Azure (elle
 réutilise `/auth-start` et `/auth-end` à la racine). Package Teams séparé
 dans `teams_app/beta/`.
+
+## Évolution du 2026-12-08 — planning annuel des visites (en beta)
+
+Onglet **Planning** (année civile). Aucun lien avec l'application Facturation
+(choix de Laurent : applications indépendantes).
+
+SharePoint (créé le 2026-12-08 via Graph, droit Sites.Manage.All) :
+- `VS_Coproprietes` : colonnes `VisitesParAn` (nombre 0–12, engagement du
+  mandat) et `Gestionnaire` (texte), saisies directement dans le tableau
+  Copropriétés (`setCpField`).
+- Nouvelle liste `VS_Planning` : `CoproprieteId`, `CoproprieteNom`, `Annee`,
+  `Numero` (n° dans l'engagement, 0 = hors forfait), `DatePrevue`,
+  `Realisation` ('' | visite | reunion | autre | annulee), `DateRealisation`,
+  `VisiteId`, `Motif`, `HorsForfait`.
+
+Statut calculé (`slotStatus`) : réalisée (visite rattachée), réunion agence,
+réalisée sans CR, annulée, à dater, prévue, en retard. Un motif est
+obligatoire pour réunion / sans CR / annulée.
+
+- « Préparer l'année » crée les visites manquantes de chaque copro avec des
+  dates réparties (le 15 du mois) et y rattache les visites déjà saisies
+  dans l'année.
+- « Démarrer » depuis une ligne ouvre une nouvelle visite pré-remplie
+  (copro + gestionnaire) et la rattache à cette ligne. Une visite créée
+  ailleurs est rattachée à la 1re ligne non réalisée de la copro pour
+  l'année. Supprimer une visite remet sa ligne « à faire ».
+- Vue par mois (faites → mois de réalisation) ou par copropriété ; filtres
+  gestionnaire (mémorisé sur l'appareil), statut, recherche ; encadré sur le
+  tableau de bord.
+
+Testé sur le vrai SharePoint le 2026-12-08 (données de test supprimées).
