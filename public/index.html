@@ -108,6 +108,31 @@
       .obs-actions .btn { min-width:40px; min-height:38px; }
     }
 
+    /* ═══ PLANNING ═══ */
+    .pl-badge { display:inline-block; padding:.15rem .5rem; border-radius:10px; font-size:.75rem; font-weight:600; white-space:nowrap; }
+    .pl-a_dater  { background:#e9ecef; color:#495057; }
+    .pl-prevue   { background:#dbe7ff; color:#153D8A; }
+    .pl-retard   { background:#dc3545; color:#fff; }
+    .pl-realisee { background:#198754; color:#fff; }
+    .pl-reunion  { background:#0dcaf0; color:#053b46; }
+    .pl-sans_cr  { background:#9ad1b0; color:#0f5132; }
+    .pl-annulee  { background:#f1f3f5; color:#868e96; text-decoration:line-through; }
+    .pl-hf       { background:#fff3cd; color:#856404; border:1px solid #ffe08a; }
+    .pl-row { display:flex; align-items:center; gap:.6rem; padding:.55rem .75rem; border-bottom:1px solid #eef1f6; }
+    .pl-row:last-child { border-bottom:none; }
+    .pl-row .pl-date { width:3.4rem; flex-shrink:0; font-weight:700; color:var(--blue); font-size:.9rem; }
+    .pl-row .pl-heure { font-weight:600; font-size:.8rem; color:var(--cyan); }
+    .pl-row .pl-main { flex:1; min-width:0; }
+    .pl-row .pl-main .nom { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .pl-row .pl-acts { display:flex; gap:.3rem; flex-shrink:0; }
+    .pl-month { font-size:.8rem; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:#6c757d; padding:.4rem .75rem; background:#f7f9fc; }
+    .pl-chip { display:inline-flex; align-items:center; gap:.25rem; cursor:pointer; border:none; }
+    .pl-sum { display:flex; flex-wrap:wrap; gap:.5rem; }
+    .pl-sum .s { background:#fff; border-radius:10px; padding:.5rem .8rem; box-shadow:0 1px 6px rgba(21,61,138,.08); font-size:.82rem; }
+    .pl-sum .s b { font-size:1.15rem; color:var(--blue); margin-right:.2rem; }
+    .cp-inline { max-width:5rem; }
+    .cp-inline-g { min-width:8rem; }
+
     /* PRINT / PDF area — hidden by default */
     #pdf-content { display:none; }
   </style>
@@ -167,6 +192,7 @@
         <ul class="navbar-nav ms-auto gap-1">
           <li class="nav-item"><a class="nav-link" href="#" onclick="showPage('dashboard')"><i class="bi bi-speedometer2 me-1"></i>Tableau de bord</a></li>
           <li class="nav-item"><a class="nav-link" href="#" onclick="showPage('coproprietes')"><i class="bi bi-building me-1"></i>Copropriétés</a></li>
+          <li class="nav-item"><a class="nav-link" href="#" onclick="showPage('planning')"><i class="bi bi-calendar3 me-1"></i>Planning</a></li>
           <li class="nav-item"><a class="nav-link" href="#" onclick="showPage('visites')"><i class="bi bi-clipboard-check me-1"></i>Visites</a></li>
           <li class="nav-item"><a class="nav-link" href="#" onclick="logout()"><i class="bi bi-box-arrow-right me-1"></i>Déconnexion</a></li>
         </ul>
@@ -183,6 +209,13 @@
         <div class="col-6 col-md-4"><div class="stat-card blue"><div class="num" id="stat-cp">—</div><div class="lbl">Copropriétés actives</div></div></div>
         <div class="col-6 col-md-4"><div class="stat-card cyan"><div class="num" id="stat-en-cours">—</div><div class="lbl">Visites en cours</div></div></div>
         <div class="col-6 col-md-4"><div class="stat-card green"><div class="num" id="stat-cloturees">—</div><div class="lbl">Clôturées ce mois</div></div></div>
+      </div>
+      <div class="card p-3 mb-3" id="dash-planning">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="fw-semibold mb-0"><i class="bi bi-calendar3 me-1" style="color:var(--cyan)"></i>Planning <span id="dash-pl-year"></span></h6>
+          <button class="btn btn-sm btn-outline-primary py-0" onclick="showPage('planning')">Voir le planning</button>
+        </div>
+        <div id="dash-pl-body" class="small text-muted">Chargement…</div>
       </div>
       <div class="card p-3">
         <h6 class="fw-semibold mb-3">5 dernières visites</h6>
@@ -204,14 +237,64 @@
           <button class="btn btn-sm" style="background:var(--blue);color:#fff;" onclick="openCpModal()"><i class="bi bi-plus-lg me-1"></i>Ajouter</button>
         </div>
       </div>
+      <div class="alert alert-light border small py-2"><i class="bi bi-info-circle me-1"></i>Le gestionnaire et le nombre de visites par an prévues au mandat se saisissent directement dans le tableau ; l'enregistrement est immédiat.</div>
       <div class="card p-3">
         <div class="table-responsive">
           <table class="table table-sm align-middle mb-0">
-            <thead><tr><th>Nom</th><th>Adresse</th><th>Lots</th><th>Actif</th><th></th></tr></thead>
-            <tbody id="cp-tbody"><tr><td colspan="5" class="text-center text-muted">Chargement…</td></tr></tbody>
+            <thead><tr><th>Nom</th><th>Gestionnaire</th><th title="Visites par an prévues au mandat">Visites/an</th><th>Lots</th><th>Actif</th><th></th></tr></thead>
+            <tbody id="cp-tbody"><tr><td colspan="6" class="text-center text-muted">Chargement…</td></tr></tbody>
           </table>
         </div>
       </div>
+      <datalist id="gest-list"></datalist>
+    </div>
+
+    <!-- ══════════ PLANNING ══════════ -->
+    <div id="page-planning" class="page">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div class="d-flex align-items-center gap-2">
+          <h5 class="fw-bold mb-0" style="color:var(--blue)"><i class="bi bi-calendar3 me-2"></i>Planning</h5>
+          <div class="btn-group btn-group-sm">
+            <button class="btn btn-outline-secondary" onclick="changeYear(-1)" aria-label="Année précédente"><i class="bi bi-chevron-left"></i></button>
+            <span class="btn btn-outline-secondary disabled fw-bold" id="pl-year" style="color:var(--blue);opacity:1;"></span>
+            <button class="btn btn-outline-secondary" onclick="changeYear(1)" aria-label="Année suivante"><i class="bi bi-chevron-right"></i></button>
+          </div>
+        </div>
+        <div class="d-flex gap-2">
+          <button class="btn btn-sm btn-outline-secondary" onclick="prepareYear()"><i class="bi bi-magic me-1"></i>Préparer l'année</button>
+          <button class="btn btn-sm" style="background:var(--blue);color:#fff;" onclick="openSlotModal()"><i class="bi bi-plus-lg me-1"></i>Visite</button>
+        </div>
+      </div>
+
+      <div id="pl-summary" class="pl-sum mb-3"></div>
+
+      <div class="card p-3 mb-3">
+        <div class="row g-2">
+          <div class="col-6 col-md-3">
+            <select id="pl-gest" class="form-select form-select-sm" onchange="onPlanningFilter()" aria-label="Gestionnaire"></select>
+          </div>
+          <div class="col-6 col-md-3">
+            <select id="pl-statut" class="form-select form-select-sm" onchange="onPlanningFilter()" aria-label="Statut">
+              <option value="">Tous les statuts</option>
+              <option value="todo">À faire (à dater, prévue, en retard)</option>
+              <option value="retard">En retard</option>
+              <option value="a_dater">À dater</option>
+              <option value="done">Réalisées</option>
+              <option value="hf">Hors forfait</option>
+              <option value="annulee">Annulées</option>
+            </select>
+          </div>
+          <div class="col-7 col-md-4"><input id="pl-search" class="form-control form-control-sm" placeholder="Copropriété…" oninput="onPlanningFilter()"></div>
+          <div class="col-5 col-md-2">
+            <div class="btn-group btn-group-sm w-100" role="group">
+              <button class="btn btn-outline-primary" id="pl-view-mois" onclick="setPlView('mois')" title="Par mois"><i class="bi bi-calendar-month"></i></button>
+              <button class="btn btn-outline-primary" id="pl-view-copro" onclick="setPlView('copro')" title="Par copropriété"><i class="bi bi-building"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="pl-content"></div>
     </div>
 
     <!-- ══════════ VISITES LIST ══════════ -->
@@ -304,6 +387,10 @@
         <div class="mb-3"><label class="form-label">Nom *</label><input id="cp-nom" class="form-control" required></div>
         <div class="mb-3"><label class="form-label">Adresse</label><input id="cp-adresse" class="form-control"></div>
         <div class="mb-3"><label class="form-label">Nombre de lots</label><input id="cp-lots" type="number" class="form-control" min="0"></div>
+        <div class="row g-2 mb-3">
+          <div class="col-7"><label class="form-label" for="cp-gest">Gestionnaire</label><input id="cp-gest" class="form-control" list="gest-list"></div>
+          <div class="col-5"><label class="form-label" for="cp-vpa">Visites / an (mandat)</label><input id="cp-vpa" type="number" class="form-control" min="0" max="12"></div>
+        </div>
         <div class="form-check"><input id="cp-actif" class="form-check-input" type="checkbox" checked><label class="form-check-label" for="cp-actif">Actif</label></div>
       </div>
       <div class="modal-footer">
@@ -403,6 +490,60 @@
   </div>
 </div>
 
+<!-- Visite planifiée (planning) -->
+<div class="modal fade" id="slotModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
+    <div class="modal-content">
+      <div class="modal-header" style="background:var(--blue);color:#fff;">
+        <h5 class="modal-title" id="sl-title">Visite planifiée</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3" id="sl-cp-wrap">
+          <label class="form-label" for="sl-cp">Copropriété *</label>
+          <select id="sl-cp" class="form-select" onchange="onSlotCoproChange()"></select>
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-7"><label class="form-label" for="sl-prevue">Date prévue</label><input type="date" id="sl-prevue" class="form-control"></div>
+          <div class="col-5"><label class="form-label" for="sl-heure-prevue">Heure</label><input type="time" id="sl-heure-prevue" class="form-control"></div>
+        </div>
+
+        <label class="form-label" for="sl-real">Réalisation</label>
+        <select id="sl-real" class="form-select mb-3" onchange="renderSlotRealFields()">
+          <option value="">Pas encore réalisée</option>
+          <option value="visite">Visite avec compte rendu</option>
+          <option value="reunion">Remplacée par une réunion à l'agence</option>
+          <option value="autre">Réalisée sans compte rendu</option>
+          <option value="annulee">Annulée / non réalisée</option>
+        </select>
+
+        <div id="sl-visite-wrap" class="mb-3">
+          <label class="form-label" for="sl-visite">Visite rattachée</label>
+          <select id="sl-visite" class="form-select"></select>
+          <div class="form-text">La date de réalisation est celle de la visite.</div>
+        </div>
+        <div id="sl-date-wrap" class="row g-2 mb-3">
+          <div class="col-7"><label class="form-label" for="sl-date">Date de réalisation</label><input type="date" id="sl-date" class="form-control"></div>
+          <div class="col-5"><label class="form-label" for="sl-heure-real">Heure</label><input type="time" id="sl-heure-real" class="form-control"></div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="sl-motif" id="sl-motif-label">Commentaire</label>
+          <textarea id="sl-motif" class="form-control" rows="2"></textarea>
+        </div>
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" id="sl-hf">
+          <label class="form-check-label" for="sl-hf">Hors forfait <span class="text-muted small">(visite supplémentaire, facturable)</span></label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-danger me-auto" id="sl-delete" onclick="deleteSlot()"><i class="bi bi-trash"></i></button>
+        <button class="btn btn-light" data-bs-dismiss="modal">Annuler</button>
+        <button class="btn fw-semibold" style="background:var(--blue);color:#fff;" onclick="saveSlot()">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Toast -->
 <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index:9000;">
   <div id="app-toast" class="toast align-items-center border-0" role="alert">
@@ -471,6 +612,9 @@ const form = {
   add:  { cat:null, urg:'info', files:[], phr:[], hist:[] },
   edit: { cat:null, urg:'info', files:[], phr:[], hist:[], obsId:null, toDelete:new Set() }
 };
+let allPlanning = [];   // lignes de la liste VS_Planning (visites prévues)
+let plYear = new Date().getFullYear();
+let pendingSlotId = null; // visite démarrée depuis une ligne du planning
 let currentObs = [];    // observations de la visite ouverte, triées par ordre
 let allObsItems = [];   // toutes les observations (sert aux reprises de visites précédentes)
 
@@ -660,6 +804,7 @@ function showPage(name) {
   if (name === 'dashboard') loadDashboard();
   if (name === 'coproprietes') loadCopros();
   if (name === 'visites') loadVisites();
+  if (name === 'planning') loadPlanning();
 }
 
 function toast(msg, type='success') {
@@ -754,6 +899,8 @@ async function loadDashboard() {
           <td><button class="btn btn-sm btn-outline-primary py-0" onclick="openVisiteDetail('${v.id}')"><i class="bi bi-eye"></i></button></td>
         </tr>`).join('')
       : '<tr><td colspan="5" class="text-center text-muted">Aucune visite</td></tr>';
+
+    await renderDashPlanning();
   } catch(e) { toast('Erreur dashboard: ' + e.message, 'danger'); }
 }
 
@@ -768,11 +915,41 @@ async function loadCopros() {
   } catch(e) { toast('Erreur copropriétés: '+e.message,'danger'); }
 }
 
+function gestionnaires() {
+  return [...new Set(allCopros.map(c => (c.Gestionnaire || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+}
+
+function renderGestDatalist() {
+  document.getElementById('gest-list').innerHTML = gestionnaires().map(g => `<option value="${esc(g)}">`).join('');
+}
+
+// Saisie directe dans le tableau (gestionnaire, visites/an) : enregistrement immédiat
+async function setCpField(id, field, raw, input) {
+  const c = allCopros.find(x => x.id === id);
+  if (!c) return;
+  const value = field === 'VisitesParAn' ? Math.max(0, Math.min(12, parseInt(raw) || 0)) : String(raw).trim();
+  if ((c[field] ?? (field === 'VisitesParAn' ? 0 : '')) === value) return;
+  try {
+    input?.classList.add('opacity-50');
+    await spUpdate('VS_Coproprietes', id, { [field]: value });
+    c[field] = value;
+    if (input) { input.value = value; input.classList.remove('opacity-50'); input.classList.add('is-valid'); setTimeout(() => input.classList.remove('is-valid'), 1200); }
+    if (field === 'Gestionnaire') renderGestDatalist();
+  } catch(e) {
+    input?.classList.remove('opacity-50');
+    input?.classList.add('is-invalid');
+    toast('Erreur: ' + e.message, 'danger');
+  }
+}
+
 function renderCpTable() {
-  document.getElementById('cp-tbody').innerHTML = allCopros.length
-    ? allCopros.map(c => `<tr>
-        <td class="fw-semibold">${c.Title||'—'}</td>
-        <td>${c.Adresse||'—'}</td>
+  renderGestDatalist();
+  const sorted = [...allCopros].sort((a, b) => (a.Title || '').localeCompare(b.Title || '', 'fr', { numeric:true }));
+  document.getElementById('cp-tbody').innerHTML = sorted.length
+    ? sorted.map(c => `<tr>
+        <td><div class="fw-semibold">${esc(c.Title||'—')}</div><div class="text-muted small">${esc(c.Adresse||'')}</div></td>
+        <td><input class="form-control form-control-sm cp-inline-g" list="gest-list" value="${esc(c.Gestionnaire||'')}" aria-label="Gestionnaire" onchange="setCpField('${c.id}','Gestionnaire',this.value,this)"></td>
+        <td><input type="number" min="0" max="12" class="form-control form-control-sm cp-inline" value="${Number(c.VisitesParAn)||0}" aria-label="Visites par an" onchange="setCpField('${c.id}','VisitesParAn',this.value,this)"></td>
         <td>${c.NbLots||'—'}</td>
         <td>${c.Actif !== false ? '<span class="badge bg-success">Oui</span>' : '<span class="badge bg-secondary">Non</span>'}</td>
         <td>
@@ -780,7 +957,7 @@ function renderCpTable() {
           <button class="btn btn-sm btn-outline-danger py-0" onclick="deleteCp('${c.id}')"><i class="bi bi-trash"></i></button>
         </td>
       </tr>`).join('')
-    : '<tr><td colspan="5" class="text-center text-muted">Aucune copropriété</td></tr>';
+    : '<tr><td colspan="6" class="text-center text-muted">Aucune copropriété</td></tr>';
 }
 
 function openCpModal(id) {
@@ -792,8 +969,10 @@ function openCpModal(id) {
     document.getElementById('cp-adresse').value = c.Adresse || '';
     document.getElementById('cp-lots').value    = c.NbLots || '';
     document.getElementById('cp-actif').checked = c.Actif !== false;
+    document.getElementById('cp-gest').value    = c.Gestionnaire || '';
+    document.getElementById('cp-vpa').value     = Number(c.VisitesParAn) || 0;
   } else {
-    ['cp-nom','cp-adresse','cp-lots'].forEach(id => document.getElementById(id).value = '');
+    ['cp-nom','cp-adresse','cp-lots','cp-gest','cp-vpa'].forEach(id => document.getElementById(id).value = '');
     document.getElementById('cp-actif').checked = true;
   }
   bootstrap.Modal.getOrCreateInstance(document.getElementById('cpModal')).show();
@@ -805,7 +984,9 @@ async function saveCp() {
     Title:   document.getElementById('cp-nom').value.trim(),
     Adresse: document.getElementById('cp-adresse').value.trim(),
     NbLots:  parseInt(document.getElementById('cp-lots').value) || 0,
-    Actif:   document.getElementById('cp-actif').checked
+    Actif:   document.getElementById('cp-actif').checked,
+    Gestionnaire: document.getElementById('cp-gest').value.trim(),
+    VisitesParAn: Math.max(0, Math.min(12, parseInt(document.getElementById('cp-vpa').value) || 0))
   };
   if (!fields.Title) { toast('Le nom est requis','warning'); return; }
   try {
@@ -895,21 +1076,26 @@ function renderVisitesList() {
     </div>`).join('');
 }
 
-function openNewVisiteModal() {
+// prefill (optionnel) : { cpId, redacteur, slotId } — utilisé depuis le planning
+function openNewVisiteModal(prefill = {}) {
+  pendingSlotId = prefill.slotId || null;
   // populate copros
   const sel = document.getElementById('nv-cp');
   sel.innerHTML = allCopros.length
-    ? allCopros.filter(c => c.Actif !== false).map(c => `<option value="${c.id}" data-nom="${c.Title}">${c.Title}</option>`).join('')
+    ? allCopros.filter(c => c.Actif !== false)
+        .sort((a, b) => (a.Title || '').localeCompare(b.Title || '', 'fr', { numeric:true }))
+        .map(c => `<option value="${c.id}" data-nom="${esc(c.Title)}">${esc(c.Title)}</option>`).join('')
     : '<option value="">— Aucune copropriété —</option>';
-  const today = new Date().toISOString().slice(0,10);
-  document.getElementById('nv-date').value = today;
-  document.getElementById('nv-heure').value = '';
-  document.getElementById('nv-redacteur').value = '';
+  if (prefill.cpId) sel.value = prefill.cpId;
+  document.getElementById('nv-date').value = toInputDate(new Date().toISOString());
+  document.getElementById('nv-heure').value = prefill.heure || '';
+  document.getElementById('nv-redacteur').value = prefill.redacteur || '';
   document.getElementById('nv-presentes').value = '';
   bootstrap.Modal.getOrCreateInstance(document.getElementById('newVisiteModal')).show();
 }
 
 async function createVisite() {
+  const slotId = pendingSlotId;
   const sel = document.getElementById('nv-cp');
   const cpId  = sel.value;
   const cpNom = sel.options[sel.selectedIndex]?.dataset.nom || '';
@@ -930,8 +1116,10 @@ async function createVisite() {
   try {
     showLoading();
     const created = await spCreate('VS_Visites', fields);
+    pendingSlotId = null;
     bootstrap.Modal.getOrCreateInstance(document.getElementById('newVisiteModal')).hide();
-    toast('Visite créée');
+    const linked = await linkVisiteToPlanning(created.id, cpId, date, slotId);
+    toast(linked ? `Visite créée et rattachée au planning (${linked})` : 'Visite créée');
     await loadVisites();
     openVisiteDetail(created.id);
   } catch(e) { toast('Erreur: '+e.message,'danger'); }
@@ -945,10 +1133,475 @@ async function deleteVisite(id) {
     const obs = await getObservationsForVisite(id);
     for (const o of obs) await spDelete('VS_Observations', o.id);
     await spDelete('VS_Visites', id);
+    // La ligne de planning qui pointait sur cette visite redevient « à faire »
+    try {
+      const slots = (await spList('VS_Planning')).filter(i => String(i.fields.VisiteId || '') === String(id));
+      for (const s of slots) await spUpdate('VS_Planning', s.id, { Realisation:'', VisiteId:'', DateRealisation:null });
+    } catch(e) { console.warn('Planning non mis à jour', e); }
     toast('Visite supprimée');
     await loadVisites();
   } catch(e) { toast('Erreur: '+e.message,'danger'); }
   finally { showLoading(false); }
+}
+
+// ════════════════════════════════════════════════════════════
+// PLANNING
+// ════════════════════════════════════════════════════════════
+const MOIS = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+const PL_STATUS = {
+  a_dater:  'À dater',
+  prevue:   'Prévue',
+  retard:   'En retard',
+  realisee: 'Réalisée',
+  reunion:  'Réunion agence',
+  sans_cr:  'Réalisée sans CR',
+  annulee:  'Annulée'
+};
+const DONE = new Set(['realisee','reunion','sans_cr']);
+let plView = 'mois';
+let slotEditId = null;
+try { plView = localStorage.getItem('pl-view') || 'mois'; } catch {}
+
+function todayStr() { return toInputDate(new Date().toISOString()); }
+function coproOf(s) { return allCopros.find(c => String(c.id) === String(s.CoproprieteId)); }
+function visiteOf(s) { return s.VisiteId ? allVisites.find(v => String(v.id) === String(s.VisiteId)) : null; }
+
+function slotStatus(s) {
+  if (s.Realisation === 'annulee') return 'annulee';
+  if (s.Realisation === 'visite' && visiteOf(s)) return 'realisee';
+  if (s.Realisation === 'reunion') return 'reunion';
+  if (s.Realisation === 'autre') return 'sans_cr';
+  const p = toInputDate(s.DatePrevue);
+  if (!p) return 'a_dater';
+  return p < todayStr() ? 'retard' : 'prevue';
+}
+
+// Date de réalisation : celle de la visite rattachée, sinon celle saisie
+function slotDoneDate(s) {
+  const v = visiteOf(s);
+  return toInputDate(v ? v.DateVisite : s.DateRealisation);
+}
+
+function plBadge(st) { return `<span class="pl-badge pl-${st}">${PL_STATUS[st]}</span>`; }
+function shortDate(d) { return d ? d.slice(8, 10) + '/' + d.slice(5, 7) : ''; }
+// '09:30' → '9h30', '14:00' → '14h'
+function fmtTime(t) {
+  const m = /^(\d{1,2}):(\d{2})/.exec(t || '');
+  return m ? `${Number(m[1])}h${m[2] === '00' ? '' : m[2]}` : '';
+}
+// Heure affichée : celle de la visite rattachée, de la réunion, sinon l'heure prévue
+function slotTime(s) {
+  if (DONE.has(s._st)) { const v = visiteOf(s); return fmtTime(v ? v.HeureDebut : s.HeureRealisation); }
+  return fmtTime(s.HeurePrevue);
+}
+
+async function loadPlanning() {
+  showLoading();
+  try {
+    const [cp, vi, pl] = await Promise.all([spList('VS_Coproprietes'), spList('VS_Visites'), spList('VS_Planning')]);
+    allCopros   = cp.map(i => ({ id: i.id, ...i.fields }));
+    allVisites  = vi.map(i => ({ id: i.id, ...i.fields }));
+    allPlanning = pl.map(i => ({ id: i.id, ...i.fields }));
+    renderPlanning();
+  } catch(e) { toast('Erreur planning: ' + e.message, 'danger'); }
+  finally { showLoading(false); }
+}
+
+function changeYear(d) { plYear += d; renderPlanning(); }
+
+function setPlView(v) {
+  plView = v;
+  try { localStorage.setItem('pl-view', v); } catch {}
+  renderPlanning();
+}
+
+function onPlanningFilter() {
+  try { localStorage.setItem('pl-gest', val('pl-gest')); } catch {}
+  renderPlanning();
+}
+
+function yearSlots() { return allPlanning.filter(s => Number(s.Annee) === plYear); }
+
+function renderPlanning() {
+  document.getElementById('pl-year').textContent = plYear;
+  document.getElementById('pl-view-mois').classList.toggle('active', plView === 'mois');
+  document.getElementById('pl-view-copro').classList.toggle('active', plView === 'copro');
+
+  // Filtre gestionnaire (mémorisé sur cet appareil)
+  const gsel = document.getElementById('pl-gest');
+  let g = gsel.value;
+  if (!gsel.dataset.init) { try { g = localStorage.getItem('pl-gest') || ''; } catch {} gsel.dataset.init = '1'; }
+  gsel.innerHTML = '<option value="">Tous les gestionnaires</option>' +
+    gestionnaires().map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('') +
+    '<option value="__none">Sans gestionnaire</option>';
+  gsel.value = [...gsel.options].some(o => o.value === g) ? g : '';
+  g = gsel.value;
+
+  const q  = val('pl-search').trim().toLowerCase();
+  const st = val('pl-statut');
+  const cpOk = c => c && c.Actif !== false
+    && (!g || (g === '__none' ? !(c.Gestionnaire || '').trim() : (c.Gestionnaire || '').trim() === g))
+    && (!q || (c.Title || '').toLowerCase().includes(q));
+
+  const slots = yearSlots().filter(s => cpOk(coproOf(s))).map(s => ({ ...s, _st: slotStatus(s) }));
+  const stOk = s => !st
+    || (st === 'todo' && ['a_dater','prevue','retard'].includes(s._st))
+    || (st === 'done' && DONE.has(s._st))
+    || (st === 'hf' && s.HorsForfait)
+    || s._st === st;
+
+  // Synthèse (sur le périmètre gestionnaire / recherche, tous statuts)
+  const copros = allCopros.filter(cpOk);
+  const engagement = copros.reduce((n, c) => n + (Number(c.VisitesParAn) || 0), 0);
+  const inForfait = slots.filter(s => !s.HorsForfait);
+  const done = inForfait.filter(s => DONE.has(s._st)).length;
+  const retard = slots.filter(s => s._st === 'retard').length;
+  const aDater = slots.filter(s => s._st === 'a_dater').length;
+  const hf = slots.filter(s => s.HorsForfait && s._st !== 'annulee').length;
+  const sansEng = copros.filter(c => !(Number(c.VisitesParAn) > 0)).length;
+  const manquantes = copros.reduce((n, c) => n + Math.max(0, (Number(c.VisitesParAn) || 0) - inForfait.filter(s => String(s.CoproprieteId) === String(c.id)).length), 0);
+  document.getElementById('pl-summary').innerHTML = `
+    <div class="s"><b>${done}</b>/ ${engagement} réalisées (mandat)</div>
+    <div class="s" ${retard ? 'style="color:#dc3545"' : ''}><b ${retard ? 'style="color:#dc3545"' : ''}>${retard}</b>en retard</div>
+    <div class="s"><b>${aDater}</b>à dater</div>
+    <div class="s"><b>${hf}</b>hors forfait</div>
+    ${manquantes ? `<div class="s" style="background:#fff3cd"><b>${manquantes}</b>visite(s) du mandat pas encore planifiée(s) — <a href="#" onclick="prepareYear();return false;">préparer l'année</a></div>` : ''}
+    ${sansEng ? `<div class="s text-muted"><b class="text-muted">${sansEng}</b>copro(s) sans engagement saisi — <a href="#" onclick="showPage('coproprietes');return false;">compléter</a></div>` : ''}`;
+
+  const box = document.getElementById('pl-content');
+  if (!allPlanning.length && !yearSlots().length) {
+    box.innerHTML = `<div class="card p-4 text-center text-muted">Aucune visite planifiée pour ${plYear}.<br>
+      Saisissez le gestionnaire et le nombre de visites par an dans <a href="#" onclick="showPage('coproprietes');return false;">Copropriétés</a>, puis cliquez sur « Préparer l'année ».</div>`;
+    return;
+  }
+  box.innerHTML = plView === 'copro' ? renderByCopro(copros, slots, stOk) : renderByMonth(slots.filter(stOk));
+}
+
+function slotLabel(s) {
+  if (s.HorsForfait) return '<span class="pl-badge pl-hf">Hors forfait</span>';
+  const c = coproOf(s);
+  return `<span class="text-muted small">Visite ${Number(s.Numero) || '?'}/${Number(c?.VisitesParAn) || '?'}</span>`;
+}
+
+function slotDetail(s) {
+  const done = slotDoneDate(s);
+  const h = slotTime(s);
+  const d = shortDate(done) + (done && h ? ' à ' + h : '');
+  const p = toInputDate(s.DatePrevue);
+  const prev = p && done && p.slice(0, 7) !== done.slice(0, 7) ? ` <span class="text-muted">(prévue le ${shortDate(p)})</span>` : '';
+  if (s._st === 'realisee') {
+    const v = visiteOf(s);
+    return `Réalisée le ${d}${prev} · <a href="#" onclick="openVisiteDetail('${v.id}');return false;">compte rendu</a>${v.Statut !== 'cloture' ? ' <span class="text-muted">(en cours)</span>' : ''}`;
+  }
+  if (s._st === 'reunion' || s._st === 'sans_cr') return `${s._st === 'reunion' ? 'Réunion à l\'agence' : 'Réalisée'}${d ? ' le ' + d : ''}${prev}${s.Motif ? ' — ' + esc(s.Motif) : ''}`;
+  if (s._st === 'annulee') return s.Motif ? esc(s.Motif) : '';
+  return s.Motif ? esc(s.Motif) : '';
+}
+
+function slotRow(s) {
+  const c = coproOf(s);
+  const date = shortDate(DONE.has(s._st) ? (slotDoneDate(s) || toInputDate(s.DatePrevue)) : toInputDate(s.DatePrevue)) || '—';
+  const heure = date !== '—' ? slotTime(s) : '';
+  const canStart = ['a_dater','prevue','retard'].includes(s._st);
+  const detail = slotDetail(s);
+  return `
+    <div class="pl-row">
+      <div class="pl-date">${date}${heure ? `<div class="pl-heure">${heure}</div>` : ''}</div>
+      <div class="pl-main">
+        <div class="nom">${esc(c?.Title || s.CoproprieteNom || '—')}</div>
+        <div class="small d-flex flex-wrap gap-2 align-items-center">${plBadge(s._st)} ${slotLabel(s)} ${c?.Gestionnaire ? `<span class="text-muted">${esc(c.Gestionnaire)}</span>` : ''}</div>
+        ${detail ? `<div class="small text-muted mt-1">${detail}</div>` : ''}
+      </div>
+      <div class="pl-acts">
+        ${canStart ? `<button class="btn btn-sm btn-outline-success" onclick="startSlotVisite('${s.id}')" title="Démarrer la visite" aria-label="Démarrer la visite"><i class="bi bi-play-fill"></i></button>` : ''}
+        <button class="btn btn-sm btn-outline-primary" onclick="openSlotModal('${s.id}')" title="Modifier" aria-label="Modifier"><i class="bi bi-pencil"></i></button>
+      </div>
+    </div>`;
+}
+
+// Vue par mois : « À dater » d'abord, puis mois de la date prévue
+// (ou de la réalisation pour une visite faite sans date prévue)
+function renderByMonth(slots) {
+  if (!slots.length) return '<div class="card p-4 text-center text-muted">Aucune visite ne correspond aux filtres.</div>';
+  const groups = new Map([['x', []], ...MOIS.map((_, i) => [i, []])]);
+  // Faite → mois de réalisation ; à faire → mois prévu
+  const sortKey = s => (DONE.has(s._st) ? slotDoneDate(s) : '') || toInputDate(s.DatePrevue) || '';
+  for (const s of slots) {
+    const d = sortKey(s);
+    groups.get(d && d.startsWith(plYear + '-') ? Number(d.slice(5, 7)) - 1 : 'x').push(s);
+  }
+  const curMonth = new Date().getFullYear() === plYear ? new Date().getMonth() : -1;
+  let html = '';
+  for (const [k, list] of groups) {
+    if (!list.length) continue;
+    list.sort((a, b) => sortKey(a).localeCompare(sortKey(b)) || (a.CoproprieteNom || '').localeCompare(b.CoproprieteNom || ''));
+    const label = k === 'x' ? 'À dater' : MOIS[k] + (k === curMonth ? ' · ce mois-ci' : '');
+    html += `<div class="card mb-3 overflow-hidden" ${k === curMonth ? 'id="pl-cur-month"' : ''}><div class="pl-month">${label} <span class="fw-normal">(${list.length})</span></div>${list.map(slotRow).join('')}</div>`;
+  }
+  return html;
+}
+
+// Vue par copropriété : engagement, avancement et visites de l'année
+function renderByCopro(copros, slots, stOk) {
+  const rows = copros
+    .sort((a, b) => (a.Title || '').localeCompare(b.Title || '', 'fr', { numeric:true }))
+    .map(c => {
+      const mine = slots.filter(s => String(s.CoproprieteId) === String(c.id))
+        .sort((a, b) => (a.HorsForfait ? 1 : 0) - (b.HorsForfait ? 1 : 0) || (Number(a.Numero) || 99) - (Number(b.Numero) || 99));
+      if (!mine.some(stOk) && val('pl-statut')) return '';
+      const eng = Number(c.VisitesParAn) || 0;
+      const done = mine.filter(s => !s.HorsForfait && DONE.has(s._st)).length;
+      const missing = Math.max(0, eng - mine.filter(s => !s.HorsForfait).length);
+      const chips = mine.map(s => {
+        let d = shortDate(DONE.has(s._st) ? (slotDoneDate(s) || toInputDate(s.DatePrevue)) : toInputDate(s.DatePrevue));
+        if (d && slotTime(s)) d += ' ' + slotTime(s);
+        return `<button class="pl-chip pl-badge pl-${s.HorsForfait && !DONE.has(s._st) && s._st !== 'annulee' ? 'hf' : s._st}" onclick="openSlotModal('${s.id}')" title="${PL_STATUS[s._st]}${s.HorsForfait ? ' · hors forfait' : ''}">${s.HorsForfait ? '+ ' : ''}${d || 'à dater'}</button>`;
+      }).join(' ');
+      return `
+        <div class="pl-row">
+          <div class="pl-main">
+            <div class="nom">${esc(c.Title)}</div>
+            <div class="small text-muted">${esc(c.Gestionnaire || 'Sans gestionnaire')} · ${eng ? `${done}/${eng} réalisée(s)` : '<span class="text-warning-emphasis">engagement non saisi</span>'}${missing ? ` · <span class="text-danger">${missing} non planifiée(s)</span>` : ''}</div>
+            <div class="d-flex flex-wrap gap-1 mt-1">${chips}</div>
+          </div>
+          <div class="pl-acts"><button class="btn btn-sm btn-outline-secondary" onclick="openSlotModal(null,'${c.id}')" title="Ajouter une visite" aria-label="Ajouter une visite"><i class="bi bi-plus-lg"></i></button></div>
+        </div>`;
+    }).join('');
+  return rows ? `<div class="card overflow-hidden">${rows}</div>` : '<div class="card p-4 text-center text-muted">Aucune copropriété ne correspond aux filtres.</div>';
+}
+
+// ── Préparer l'année : crée les visites du mandat manquantes ──
+// Dates proposées réparties sur l'année (le 15 du mois) : 1/an → juillet,
+// 2/an → avril et octobre, 3/an → mars, juillet, novembre, 4/an → févr., mai, août, nov.
+function proposedDate(k, n, year) {
+  const m = Math.floor(12 * (k - 0.5) / n);
+  return `${year}-${String(m + 1).padStart(2, '0')}-15`;
+}
+
+async function prepareYear() {
+  const year = plYear;
+  const todo = [];
+  const linked = new Set(allPlanning.filter(s => s.VisiteId).map(s => String(s.VisiteId)));
+  for (const c of allCopros.filter(c => c.Actif !== false)) {
+    const n = Number(c.VisitesParAn) || 0;
+    if (!n) continue;
+    const have = allPlanning.filter(s => Number(s.Annee) === year && String(s.CoproprieteId) === String(c.id) && !s.HorsForfait);
+    const used = new Set(have.map(s => Number(s.Numero)));
+    // Visites déjà saisies cette année et pas encore rattachées : elles comptent comme réalisées
+    const done = allVisites
+      .filter(v => String(v.CoproprieteId) === String(c.id) && toInputDate(v.DateVisite).startsWith(year + '-') && !linked.has(String(v.id)))
+      .sort((a, b) => toInputDate(a.DateVisite).localeCompare(toInputDate(b.DateVisite)));
+    for (let k = 1; k <= n; k++) if (!used.has(k)) todo.push({ c, k, n, v: done.shift() });
+  }
+  const nbDone = todo.filter(t => t.v).length;
+  const sansEng = allCopros.filter(c => c.Actif !== false && !(Number(c.VisitesParAn) > 0)).length;
+  if (!todo.length) {
+    toast(sansEng ? `Rien à créer pour ${year}. ${sansEng} copropriété(s) n'ont pas d'engagement saisi.` : `Toutes les visites du mandat ${year} sont déjà planifiées.`, 'info');
+    return;
+  }
+  const nbCp = new Set(todo.map(t => t.c.id)).size;
+  const ok = await confirmModal(
+    `Créer <b>${todo.length}</b> visite(s) prévue(s) en ${year} pour <b>${nbCp}</b> copropriété(s), avec des dates proposées réparties sur l'année (modifiables ensuite) ?` +
+    (nbDone ? `<br><br>${nbDone} visite(s) déjà saisie(s) en ${year} y seront rattachées comme réalisées.` : '') +
+    (sansEng ? `<br><br><span class="text-muted small">${sansEng} copropriété(s) sans engagement saisi seront ignorées.</span>` : ''),
+    `Préparer l'année ${year}`);
+  if (!ok) return;
+
+  showLoading();
+  let err = 0;
+  try {
+    for (const { c, k, n, v } of todo) {
+      try {
+        const d = v ? toInputDate(v.DateVisite) : null;
+        await spCreate('VS_Planning', {
+          Title: `${c.Title} - ${year} - ${k}/${n}`,
+          CoproprieteId: String(c.id), CoproprieteNom: c.Title,
+          Annee: year, Numero: k, DatePrevue: d || proposedDate(k, n, year),
+          HorsForfait: false,
+          ...(v ? { Realisation: 'visite', VisiteId: String(v.id), DateRealisation: d } : { Realisation: '' })
+        });
+      } catch(e) { err++; console.warn(e); }
+    }
+    toast(err ? `${todo.length - err} visite(s) créée(s), ${err} en erreur` : `${todo.length} visite(s) planifiée(s) pour ${year}`, err ? 'warning' : 'success');
+  } finally {
+    showLoading(false);
+    await loadPlanning();
+  }
+}
+
+// ── Démarrer la visite depuis le planning ─────────────────────
+function startSlotVisite(slotId) {
+  const s = allPlanning.find(x => x.id === slotId);
+  if (!s) return;
+  openNewVisiteModal({ cpId: String(s.CoproprieteId), redacteur: coproOf(s)?.Gestionnaire || '', heure: s.HeurePrevue || '', slotId });
+}
+
+// Rattache une visite créée au planning : à la ligne choisie si la visite a été
+// démarrée depuis le planning, sinon à la première visite non réalisée de cette
+// copropriété pour l'année (dans le forfait en priorité). Retourne un libellé ou ''.
+async function linkVisiteToPlanning(visiteId, cpId, date, slotId) {
+  try {
+    const year = Number(date.slice(0, 4));
+    allPlanning =(await spList('VS_Planning')).map(i => ({ id: i.id, ...i.fields }));
+    let s = slotId ? allPlanning.find(x => x.id === slotId) : null;
+    if (!s) {
+      s = allPlanning
+        .filter(x => String(x.CoproprieteId) === String(cpId) && Number(x.Annee) === year && !x.Realisation)
+        .sort((a, b) => (a.HorsForfait ? 1 : 0) - (b.HorsForfait ? 1 : 0) || (Number(a.Numero) || 99) - (Number(b.Numero) || 99))[0];
+    }
+    if (!s) return '';
+    const f = { Realisation: 'visite', VisiteId: String(visiteId), DateRealisation: date };
+    await spUpdate('VS_Planning', s.id, f);
+    Object.assign(s, f);
+    return s.HorsForfait ? 'hors forfait' : `visite ${s.Numero}/${Number(allCopros.find(c => String(c.id) === String(cpId))?.VisitesParAn) || '?'}`;
+  } catch(e) { console.warn('Rattachement planning', e); return ''; }
+}
+
+// ── Fenêtre d'une visite planifiée ────────────────────────────
+function openSlotModal(id, cpId) {
+  slotEditId = id || null;
+  const s = id ? allPlanning.find(x => x.id === id) : null;
+  const cpSel = document.getElementById('sl-cp');
+  cpSel.innerHTML = '<option value="">— Sélectionner —</option>' + allCopros.filter(c => c.Actif !== false)
+    .sort((a, b) => (a.Title || '').localeCompare(b.Title || '', 'fr', { numeric:true }))
+    .map(c => `<option value="${c.id}">${esc(c.Title)}</option>`).join('');
+  cpSel.value = s ? String(s.CoproprieteId) : (cpId || '');
+  document.getElementById('sl-cp-wrap').style.display = s ? 'none' : '';
+  document.getElementById('sl-delete').style.display = s ? '' : 'none';
+
+  const c = s ? coproOf(s) : null;
+  document.getElementById('sl-title').textContent = s
+    ? `${c?.Title || s.CoproprieteNom || ''} — ${s.HorsForfait ? 'hors forfait' : `visite ${s.Numero}/${Number(c?.VisitesParAn) || '?'}`} ${s.Annee}`
+    : `Ajouter une visite en ${plYear}`;
+  document.getElementById('sl-prevue').value = s ? toInputDate(s.DatePrevue) : '';
+  document.getElementById('sl-real').value = s ? (s.Realisation || '') : '';
+  document.getElementById('sl-date').value = s ? toInputDate(s.DateRealisation) : '';
+  document.getElementById('sl-heure-prevue').value = s?.HeurePrevue || '';
+  document.getElementById('sl-heure-real').value = s?.HeureRealisation || '';
+  document.getElementById('sl-motif').value = s?.Motif || '';
+  // Une visite ajoutée à la main est par défaut hors forfait si l'engagement est déjà couvert
+  document.getElementById('sl-hf').checked = s ? !!s.HorsForfait : true;
+  onSlotCoproChange(s);
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('slotModal')).show();
+}
+
+function onSlotCoproChange(s) {
+  s = s && s.id ? s : (slotEditId ? allPlanning.find(x => x.id === slotEditId) : null);
+  const cpId = s ? String(s.CoproprieteId) : val('sl-cp');
+  if (!s && cpId) {
+    const c = allCopros.find(x => String(x.id) === cpId);
+    const n = allPlanning.filter(x => Number(x.Annee) === plYear && String(x.CoproprieteId) === cpId && !x.HorsForfait).length;
+    document.getElementById('sl-hf').checked = n >= (Number(c?.VisitesParAn) || 0);
+  }
+  // Visites de la copropriété : celles non encore rattachées + celle déjà rattachée
+  const taken = new Set(allPlanning.filter(x => x.VisiteId && x.id !== s?.id).map(x => String(x.VisiteId)));
+  const vis = allVisites
+    .filter(v => String(v.CoproprieteId) === cpId && !taken.has(String(v.id)))
+    .sort((a, b) => (b.DateVisite || '').localeCompare(a.DateVisite || ''));
+  document.getElementById('sl-visite').innerHTML = vis.length
+    ? vis.map(v => `<option value="${v.id}">${formatDate(v.DateVisite)} — ${esc(v.Redacteur || '')}${v.Statut === 'cloture' ? '' : ' (en cours)'}</option>`).join('')
+    : '<option value="">Aucune visite saisie pour cette copropriété</option>';
+  if (s?.VisiteId) document.getElementById('sl-visite').value = String(s.VisiteId);
+  renderSlotRealFields();
+}
+
+function renderSlotRealFields() {
+  const r = val('sl-real');
+  document.getElementById('sl-visite-wrap').style.display = r === 'visite' ? '' : 'none';
+  document.getElementById('sl-date-wrap').style.display = (r === 'reunion' || r === 'autre') ? '' : 'none';
+  document.getElementById('sl-motif-label').textContent =
+    r === 'reunion' ? 'Pourquoi une réunion à la place de la visite ? *' :
+    r === 'autre'   ? 'Pourquoi pas de compte rendu ? *' :
+    r === 'annulee' ? 'Motif de l\'annulation *' :
+    r === ''        ? 'Commentaire (ex. motif de report)' : 'Commentaire';
+  if ((r === 'reunion' || r === 'autre') && !val('sl-date')) document.getElementById('sl-date').value = todayStr();
+}
+
+async function saveSlot() {
+  const s = slotEditId ? allPlanning.find(x => x.id === slotEditId) : null;
+  const cpId = s ? String(s.CoproprieteId) : val('sl-cp');
+  if (!cpId) { toast('Choisissez une copropriété', 'warning'); return; }
+  const r = val('sl-real');
+  const motif = val('sl-motif').trim();
+  if (['reunion','autre','annulee'].includes(r) && !motif) { toast('Indiquez le motif', 'warning'); document.getElementById('sl-motif').focus(); return; }
+  if (r === 'visite' && !val('sl-visite')) { toast('Aucune visite à rattacher : démarrez la visite depuis le planning', 'warning'); return; }
+  if ((r === 'reunion' || r === 'autre') && !val('sl-date')) { toast('Indiquez la date de réalisation', 'warning'); return; }
+
+  const v = r === 'visite' ? allVisites.find(x => String(x.id) === val('sl-visite')) : null;
+  const f = {
+    DatePrevue: val('sl-prevue') || null,
+    Realisation: r,
+    VisiteId: v ? String(v.id) : '',
+    DateRealisation: v ? toInputDate(v.DateVisite) : ((r === 'reunion' || r === 'autre') ? val('sl-date') : null),
+    HeurePrevue: val('sl-heure-prevue'),
+    HeureRealisation: (r === 'reunion' || r === 'autre') ? val('sl-heure-real') : '',
+    Motif: motif,
+    HorsForfait: document.getElementById('sl-hf').checked
+  };
+
+  showLoading();
+  try {
+    if (s) {
+      // Passage dans / hors forfait : renuméroter la place dans l'engagement
+      if (!!s.HorsForfait !== f.HorsForfait) f.Numero = f.HorsForfait ? 0 : nextNumero(cpId, s.Annee);
+      await spUpdate('VS_Planning', s.id, f);
+    } else {
+      const c = allCopros.find(x => String(x.id) === cpId);
+      const year = f.DatePrevue ? Number(f.DatePrevue.slice(0, 4)) : plYear;
+      await spCreate('VS_Planning', {
+        Title: `${c?.Title || ''} - ${year} - ${f.HorsForfait ? 'HF' : 'ajout'}`,
+        CoproprieteId: cpId, CoproprieteNom: c?.Title || '', Annee: year,
+        Numero: f.HorsForfait ? 0 : nextNumero(cpId, year), ...f
+      });
+    }
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('slotModal')).hide();
+    toast('Planning enregistré');
+    await loadPlanning();
+  } catch(e) { toast('Erreur: ' + e.message, 'danger'); }
+  finally { showLoading(false); }
+}
+
+function nextNumero(cpId, year) {
+  const used = allPlanning.filter(x => String(x.CoproprieteId) === String(cpId) && Number(x.Annee) === Number(year) && !x.HorsForfait).map(x => Number(x.Numero) || 0);
+  let k = 1; while (used.includes(k)) k++;
+  return k;
+}
+
+async function deleteSlot() {
+  if (!slotEditId) return;
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('slotModal')).hide();
+  if (!await confirmModal('Retirer cette visite du planning ? Le compte rendu de visite éventuellement rattaché n\'est pas supprimé.')) return;
+  showLoading();
+  try { await spDelete('VS_Planning', slotEditId); toast('Retirée du planning'); await loadPlanning(); }
+  catch(e) { toast('Erreur: ' + e.message, 'danger'); }
+  finally { showLoading(false); }
+}
+
+// ── Encadré du tableau de bord ────────────────────────────────
+async function renderDashPlanning() {
+  const body = document.getElementById('dash-pl-body');
+  const year = new Date().getFullYear();
+  document.getElementById('dash-pl-year').textContent = year;
+  try {
+    allPlanning = (await spList('VS_Planning')).map(i => ({ id: i.id, ...i.fields }));
+  } catch(e) { body.textContent = 'Planning indisponible.'; return; }
+  const actifs = allCopros.filter(c => c.Actif !== false);
+  const ids = new Set(actifs.map(c => String(c.id)));
+  const slots = allPlanning.filter(s => Number(s.Annee) === year && ids.has(String(s.CoproprieteId))).map(s => ({ ...s, _st: slotStatus(s) }));
+  const engagement = actifs.reduce((n, c) => n + (Number(c.VisitesParAn) || 0), 0);
+  const done = slots.filter(s => !s.HorsForfait && DONE.has(s._st)).length;
+  const retard = slots.filter(s => s._st === 'retard');
+  const sansEng = actifs.filter(c => !(Number(c.VisitesParAn) > 0)).length;
+  if (!engagement && !slots.length) {
+    body.innerHTML = `Pas encore de planning. Saisissez le gestionnaire et le nombre de visites par an dans <a href="#" onclick="showPage('coproprietes');return false;">Copropriétés</a>.`;
+    return;
+  }
+  const pct = engagement ? Math.round(100 * done / engagement) : 0;
+  body.innerHTML = `
+    <div class="d-flex justify-content-between mb-1"><span><b class="text-dark">${done}</b> / ${engagement} visites du mandat réalisées</span><span>${pct} %</span></div>
+    <div class="progress mb-2" style="height:8px;"><div class="progress-bar" style="width:${pct}%;background:var(--cyan)"></div></div>
+    ${retard.length ? `<div class="text-danger mb-1"><i class="bi bi-exclamation-triangle me-1"></i>${retard.length} visite(s) en retard : ${retard.slice(0, 4).map(s => esc(coproOf(s)?.Title || s.CoproprieteNom)).join(', ')}${retard.length > 4 ? '…' : ''}</div>` : ''}
+    ${sansEng ? `<div>${sansEng} copropriété(s) sans engagement saisi.</div>` : ''}`;
 }
 
 // ════════════════════════════════════════════════════════════
@@ -1110,6 +1763,7 @@ function initForms() {
   document.getElementById('add-form-fields').innerHTML  = formFieldsHTML('add');
   document.getElementById('edit-form-fields').innerHTML = formFieldsHTML('edit');
   document.getElementById('obsEditModal').addEventListener('hidden.bs.modal', stopDictation);
+  document.getElementById('newVisiteModal').addEventListener('hidden.bs.modal', () => { pendingSlotId = null; });
 }
 
 function resetForm(p) {
